@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {encodeRlp,keccak256} from 'ethers';import {verifyInclusion,accountKey,storageKey} from '../src/index.js';
+const key='0x'+'ab'.repeat(32),value='0x1234',leaf=encodeRlp(['0x20'+key.slice(2),value]),root=keccak256(leaf);
+test('single leaf inclusion bound to root and key',()=>{const p={root,key,value,proof:[leaf]};assert.equal(verifyInclusion(p),true);assert.equal(verifyInclusion({...p,value:'0x1235'}),false);assert.equal(verifyInclusion({...p,root:'0x'+'00'.repeat(32)}),false);assert.equal(verifyInclusion({...p,key:'0x'+'bc'.repeat(32)}),false)});
+test('extension and hashed branch inclusion',()=>{const child=encodeRlp(['0x3b'+'ab'.repeat(31),value]);const branch=Array(17).fill('0x');branch[10]=keccak256(child);const r=encodeRlp(branch);assert.equal(verifyInclusion({root:keccak256(r),key,value,proof:[r,child]}),true)});
+test('strict input limits and key derivation',()=>{assert.equal(verifyInclusion({root,key,value,proof:Array(129).fill(leaf)}),false);assert.equal(accountKey('0x'+'11'.repeat(20)),keccak256('0x'+'11'.repeat(20)));assert.throws(()=>storageKey('0x01'))});
